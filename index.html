@@ -31,6 +31,7 @@
     padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
     gap: 18px;
   }
+  #app.scroll { justify-content: flex-start; overflow-y: auto; }
   h1 { font-size: 2.6rem; letter-spacing: 2px; }
   .emoji-big { font-size: 4.5rem; line-height: 1; }
   .sub { color: #c4b5fd; font-size: 1.1rem; }
@@ -100,6 +101,26 @@
     font-size: 1rem;
   }
   .cat.active { background: #fbbf24; border-color: #fbbf24; color: #1e1b4b; font-weight: bold; }
+  .namerow { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .badge {
+    width: 32px; height: 32px; flex: none;
+    border-radius: 50%;
+    background: #7c3aed;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold; font-size: 0.95rem;
+  }
+  .nameinput {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 2px solid rgba(255,255,255,0.25);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    font-size: 1.05rem;
+  }
+  .nameinput::placeholder { color: #a99fd0; }
+  .nameinput:focus { outline: none; border-color: #fbbf24; }
 </style>
 </head>
 <body>
@@ -119,6 +140,13 @@ const app = document.getElementById("app");
 let spielerzahl = parseInt(localStorage.getItem("spielerzahl")) || 4;
 let kategorie = localStorage.getItem("kategorie") || "Alle";
 if (kategorie !== "Alle" && !KATEGORIEN[kategorie]) kategorie = "Alle";
+let namen = [];
+try { namen = JSON.parse(localStorage.getItem("namen") || "[]"); } catch (e) { namen = []; }
+
+function nameVon(i) {
+  const n = namen[i];
+  return (n && n.trim()) ? n.trim() : "Spieler " + (i + 1);
+}
 
 let wort = "";
 let wortKategorie = "";
@@ -139,6 +167,7 @@ function zufallsWort() {
 }
 
 function startScreen() {
+  app.className = "scroll";
   app.innerHTML = `
     <div class="emoji-big">🕵️</div>
     <h1>IMPOSTER</h1>
@@ -152,11 +181,40 @@ function startScreen() {
       </div>
     </div>
     <div class="card">
+      <div class="label">Namen (freiwillig)</div>
+      <div id="namen"></div>
+    </div>
+    <div class="card">
       <div class="label">Kategorie</div>
       <div class="catgrid" id="cats"></div>
     </div>
     <button class="btn" id="start">Spiel starten</button>
   `;
+  function renderNamen() {
+    const box = document.getElementById("namen");
+    box.innerHTML = "";
+    for (let i = 0; i < spielerzahl; i++) {
+      const row = document.createElement("div");
+      row.className = "namerow";
+      const badge = document.createElement("div");
+      badge.className = "badge";
+      badge.textContent = i + 1;
+      const inp = document.createElement("input");
+      inp.className = "nameinput";
+      inp.type = "text";
+      inp.maxLength = 14;
+      inp.placeholder = "Spieler " + (i + 1);
+      inp.value = namen[i] || "";
+      inp.oninput = () => {
+        namen[i] = inp.value;
+        localStorage.setItem("namen", JSON.stringify(namen));
+      };
+      row.appendChild(badge);
+      row.appendChild(inp);
+      box.appendChild(row);
+    }
+  }
+  renderNamen();
   const cats = ["Alle", ...Object.keys(KATEGORIEN)];
   const grid = document.getElementById("cats");
   for (const c of cats) {
@@ -175,11 +233,13 @@ function startScreen() {
   function update() {
     document.getElementById("anzahl").textContent = spielerzahl;
     localStorage.setItem("spielerzahl", spielerzahl);
+    renderNamen();
   }
   document.getElementById("start").onclick = neueRunde;
 }
 
 function neueRunde() {
+  app.className = "";
   zufallsWort();
   imposter = Math.floor(Math.random() * spielerzahl);
   aktuell = 0;
@@ -190,9 +250,9 @@ function weitergeben() {
   app.innerHTML = `
     <div class="emoji-big">📱</div>
     <p class="sub">Gib das Handy an</p>
-    <div class="player-name">Spieler ${aktuell + 1}</div>
+    <div class="player-name">${nameVon(aktuell)}</div>
     <p class="hint">Niemand sonst darf gucken! 🙈</p>
-    <button class="btn purple" id="zeigen">Ich bin Spieler ${aktuell + 1}<br>– Karte zeigen</button>
+    <button class="btn purple" id="zeigen">Ich bin ${nameVon(aktuell)}<br>– Karte zeigen</button>
   `;
   document.getElementById("zeigen").onclick = karteZeigen;
 }
@@ -224,12 +284,12 @@ function karteZeigen() {
 }
 
 function spielen() {
-  const startspieler = Math.floor(Math.random() * spielerzahl) + 1;
+  const startIdx = Math.floor(Math.random() * spielerzahl);
   app.innerHTML = `
     <div class="emoji-big">🗣️</div>
     <h1 style="font-size:1.8rem">Los geht's!</h1>
     <div class="card" style="text-align:left">
-      <p style="margin-bottom:12px">1️⃣ <b>Spieler ${startspieler}</b> fängt an.</p>
+      <p style="margin-bottom:12px">1️⃣ <b>${nameVon(startIdx)}</b> fängt an.</p>
       <p style="margin-bottom:12px">2️⃣ Jeder sagt reihum <b>ein Wort</b>, das zum geheimen Wort passt.</p>
       <p style="margin-bottom:12px">3️⃣ Redet darüber: Wer ist verdächtig? 🤔</p>
       <p>4️⃣ Zeigt auf 3 gleichzeitig auf den Imposter!</p>
@@ -245,7 +305,7 @@ function aufloesung() {
   app.innerHTML = `
     <div class="emoji-big">🎭</div>
     <p class="sub">Der Imposter war …</p>
-    <div class="player-name" style="font-size:2.6rem">Spieler ${imposter + 1}!</div>
+    <div class="player-name" style="font-size:2.6rem">${nameVon(imposter)}!</div>
     <div class="card">
       <p class="sub">Das geheime Wort war:</p>
       <div class="word" style="color:#4ade80">${wort}</div>
