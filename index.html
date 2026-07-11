@@ -151,7 +151,8 @@ function nameVon(i) {
 let wort = "";
 let wortKategorie = "";
 let imposter = 0;      // Index des Imposters
-let aktuell = 0;       // Index des Spielers, der gerade dran ist
+let aktuell = 0;       // Position in der Reihenfolge (0 = erster, der die Karte sieht)
+let reihenfolge = [];  // gemischte Spieler-Indizes für diese Runde
 let benutzt = [];      // schon benutzte Wörter (damit es nicht langweilig wird)
 
 function zufallsWort() {
@@ -242,23 +243,30 @@ function neueRunde() {
   app.className = "";
   zufallsWort();
   imposter = Math.floor(Math.random() * spielerzahl);
+  // Reihenfolge der Spieler zufällig mischen (Fisher-Yates)
+  reihenfolge = Array.from({ length: spielerzahl }, (_, i) => i);
+  for (let i = reihenfolge.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [reihenfolge[i], reihenfolge[j]] = [reihenfolge[j], reihenfolge[i]];
+  }
   aktuell = 0;
   weitergeben();
 }
 
 function weitergeben() {
+  const spieler = reihenfolge[aktuell];
   app.innerHTML = `
     <div class="emoji-big">📱</div>
     <p class="sub">Gib das Handy an</p>
-    <div class="player-name">${nameVon(aktuell)}</div>
+    <div class="player-name">${nameVon(spieler)}</div>
     <p class="hint">Niemand sonst darf gucken! 🙈</p>
-    <button class="btn purple" id="zeigen">Ich bin ${nameVon(aktuell)}<br>– Karte zeigen</button>
+    <button class="btn purple" id="zeigen">Ich bin ${nameVon(spieler)}<br>– Karte zeigen</button>
   `;
   document.getElementById("zeigen").onclick = karteZeigen;
 }
 
 function karteZeigen() {
-  const istImposter = aktuell === imposter;
+  const istImposter = reihenfolge[aktuell] === imposter;
   if (istImposter) {
     app.innerHTML = `
       <div class="emoji-big">🤫</div>
