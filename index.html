@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#4c1d95">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Imposter</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(160deg, #4c1d95 0%, #1e1b4b 100%);
+    color: #fff;
+    user-select: none;
+    -webkit-user-select: none;
+    overflow: hidden;
+  }
+  #app {
+    height: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+    gap: 18px;
+  }
+  h1 { font-size: 2.6rem; letter-spacing: 2px; }
+  .emoji-big { font-size: 4.5rem; line-height: 1; }
+  .sub { color: #c4b5fd; font-size: 1.1rem; }
+  .card {
+    background: rgba(255,255,255,0.09);
+    border-radius: 24px;
+    padding: 22px;
+    width: 100%;
+  }
+  .label { color: #c4b5fd; font-size: 1rem; margin-bottom: 10px; }
+  .stepper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }
+  .stepper button {
+    width: 62px; height: 62px;
+    font-size: 2rem;
+    border-radius: 50%;
+    border: none;
+    background: #7c3aed;
+    color: #fff;
+    font-weight: bold;
+  }
+  .stepper button:active { background: #6d28d9; transform: scale(0.94); }
+  .stepper .value { font-size: 2.4rem; font-weight: bold; min-width: 70px; }
+  .btn {
+    width: 100%;
+    padding: 20px;
+    font-size: 1.4rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 20px;
+    background: #22c55e;
+    color: #fff;
+    box-shadow: 0 5px 0 #15803d;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #15803d; }
+  .btn.purple { background: #7c3aed; box-shadow: 0 5px 0 #5b21b6; }
+  .btn.purple:active { box-shadow: 0 2px 0 #5b21b6; }
+  .btn.red { background: #ef4444; box-shadow: 0 5px 0 #b91c1c; }
+  .btn.red:active { box-shadow: 0 2px 0 #b91c1c; }
+  .btn.ghost {
+    background: transparent;
+    box-shadow: none;
+    border: 2px solid rgba(255,255,255,0.35);
+    font-size: 1.1rem;
+    padding: 14px;
+  }
+  .word {
+    font-size: 2.8rem;
+    font-weight: 800;
+    overflow-wrap: break-word;
+    width: 100%;
+  }
+  .player-name { font-size: 2rem; font-weight: 800; color: #fbbf24; }
+  .hint { font-size: 1rem; color: #c4b5fd; }
+  .hidden { display: none !important; }
+  .catgrid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .cat {
+    border: 2px solid rgba(255,255,255,0.3);
+    background: transparent;
+    color: #fff;
+    border-radius: 999px;
+    padding: 10px 16px;
+    font-size: 1rem;
+  }
+  .cat.active { background: #fbbf24; border-color: #fbbf24; color: #1e1b4b; font-weight: bold; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const KATEGORIEN = {
+  "Tiere": ["Hund","Katze","Pferd","Kuh","Schwein","Elefant","Löwe","Affe","Pinguin","Delfin","Hai","Schlange","Frosch","Biene","Schmetterling","Eule","Fuchs","Bär","Hase","Maus","Giraffe","Zebra","Tiger","Papagei","Igel"],
+  "Essen": ["Pizza","Pommes","Eis","Schokolade","Apfel","Banane","Nudeln","Käse","Brot","Honig","Kuchen","Gummibärchen","Milch","Erdbeere","Wurst","Popcorn","Ketchup","Keks","Brezel","Melone","Möhre","Joghurt"],
+  "Orte": ["Schule","Schwimmbad","Zoo","Spielplatz","Kino","Strand","Wald","Bauernhof","Krankenhaus","Supermarkt","Bücherei","Burg","Insel","Berg","Zirkus","Flughafen","Bäckerei","Garten","Baumhaus"],
+  "Sachen": ["Fußball","Fahrrad","Roller","Lego","Puppe","Buch","Schere","Regenschirm","Brille","Rucksack","Kissen","Zahnbürste","Handy","Fernseher","Trampolin","Schaukel","Luftballon","Drachen","Taschenlampe","Gitarre","Puzzle"],
+  "Berufe": ["Lehrerin","Arzt","Polizist","Feuerwehrmann","Koch","Bäcker","Pilot","Astronaut","Fußballprofi","Clown","Bauer","Friseur","Zauberer","Gärtner","Kapitän"],
+  "Natur": ["Sonne","Mond","Regen","Schnee","Regenbogen","Blitz","Stern","Meer","Vulkan","Wolke","Blume","Baum","Fluss","Sand","Eiszapfen"]
+};
+
+const app = document.getElementById("app");
+
+let spielerzahl = parseInt(localStorage.getItem("spielerzahl")) || 4;
+let kategorie = localStorage.getItem("kategorie") || "Alle";
+if (kategorie !== "Alle" && !KATEGORIEN[kategorie]) kategorie = "Alle";
+
+let wort = "";
+let wortKategorie = "";
+let imposter = 0;      // Index des Imposters
+let aktuell = 0;       // Index des Spielers, der gerade dran ist
+let benutzt = [];      // schon benutzte Wörter (damit es nicht langweilig wird)
+
+function zufallsWort() {
+  const kats = kategorie === "Alle" ? Object.keys(KATEGORIEN) : [kategorie];
+  let alle = [];
+  for (const k of kats) for (const w of KATEGORIEN[k]) alle.push([k, w]);
+  let frei = alle.filter(([k, w]) => !benutzt.includes(w));
+  if (frei.length === 0) { benutzt = []; frei = alle; }
+  const [k, w] = frei[Math.floor(Math.random() * frei.length)];
+  benutzt.push(w);
+  wortKategorie = k;
+  wort = w;
+}
+
+function startScreen() {
+  app.innerHTML = `
+    <div class="emoji-big">🕵️</div>
+    <h1>IMPOSTER</h1>
+    <p class="sub">Alle kennen das geheime Wort.<br>Einer nicht. Findet ihn!</p>
+    <div class="card">
+      <div class="label">Wie viele Spieler?</div>
+      <div class="stepper">
+        <button id="minus">−</button>
+        <div class="value" id="anzahl">${spielerzahl}</div>
+        <button id="plus">+</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">Kategorie</div>
+      <div class="catgrid" id="cats"></div>
+    </div>
+    <button class="btn" id="start">Spiel starten</button>
+  `;
+  const cats = ["Alle", ...Object.keys(KATEGORIEN)];
+  const grid = document.getElementById("cats");
+  for (const c of cats) {
+    const b = document.createElement("button");
+    b.className = "cat" + (c === kategorie ? " active" : "");
+    b.textContent = c;
+    b.onclick = () => { kategorie = c; localStorage.setItem("kategorie", c); startScreen(); };
+    grid.appendChild(b);
+  }
+  document.getElementById("minus").onclick = () => {
+    if (spielerzahl > 3) { spielerzahl--; update(); }
+  };
+  document.getElementById("plus").onclick = () => {
+    if (spielerzahl < 12) { spielerzahl++; update(); }
+  };
+  function update() {
+    document.getElementById("anzahl").textContent = spielerzahl;
+    localStorage.setItem("spielerzahl", spielerzahl);
+  }
+  document.getElementById("start").onclick = neueRunde;
+}
+
+function neueRunde() {
+  zufallsWort();
+  imposter = Math.floor(Math.random() * spielerzahl);
+  aktuell = 0;
+  weitergeben();
+}
+
+function weitergeben() {
+  app.innerHTML = `
+    <div class="emoji-big">📱</div>
+    <p class="sub">Gib das Handy an</p>
+    <div class="player-name">Spieler ${aktuell + 1}</div>
+    <p class="hint">Niemand sonst darf gucken! 🙈</p>
+    <button class="btn purple" id="zeigen">Ich bin Spieler ${aktuell + 1}<br>– Karte zeigen</button>
+  `;
+  document.getElementById("zeigen").onclick = karteZeigen;
+}
+
+function karteZeigen() {
+  const istImposter = aktuell === imposter;
+  if (istImposter) {
+    app.innerHTML = `
+      <div class="emoji-big">🤫</div>
+      <div class="word" style="color:#f87171">DU BIST DER IMPOSTER!</div>
+      <p class="sub">Die Kategorie ist: <b>${wortKategorie}</b></p>
+      <p class="hint">Tu so, als würdest du das Wort kennen.<br>Lass dich nicht erwischen!</p>
+      <button class="btn" id="weiter">Verstanden – verstecken</button>
+    `;
+  } else {
+    app.innerHTML = `
+      <div class="emoji-big">🔒</div>
+      <p class="sub">Das geheime Wort ist:</p>
+      <div class="word" style="color:#4ade80">${wort}</div>
+      <p class="hint">Kategorie: ${wortKategorie}<br>Merk es dir gut – und psst! 🤫</p>
+      <button class="btn" id="weiter">Verstanden – verstecken</button>
+    `;
+  }
+  document.getElementById("weiter").onclick = () => {
+    aktuell++;
+    if (aktuell < spielerzahl) weitergeben();
+    else spielen();
+  };
+}
+
+function spielen() {
+  const startspieler = Math.floor(Math.random() * spielerzahl) + 1;
+  app.innerHTML = `
+    <div class="emoji-big">🗣️</div>
+    <h1 style="font-size:1.8rem">Los geht's!</h1>
+    <div class="card" style="text-align:left">
+      <p style="margin-bottom:12px">1️⃣ <b>Spieler ${startspieler}</b> fängt an.</p>
+      <p style="margin-bottom:12px">2️⃣ Jeder sagt reihum <b>ein Wort</b>, das zum geheimen Wort passt.</p>
+      <p style="margin-bottom:12px">3️⃣ Redet darüber: Wer ist verdächtig? 🤔</p>
+      <p>4️⃣ Zeigt auf 3 gleichzeitig auf den Imposter!</p>
+    </div>
+    <button class="btn red" id="aufloesen">Auflösung zeigen</button>
+    <button class="btn ghost" id="neu">Neue Runde</button>
+  `;
+  document.getElementById("aufloesen").onclick = aufloesung;
+  document.getElementById("neu").onclick = neueRunde;
+}
+
+function aufloesung() {
+  app.innerHTML = `
+    <div class="emoji-big">🎭</div>
+    <p class="sub">Der Imposter war …</p>
+    <div class="player-name" style="font-size:2.6rem">Spieler ${imposter + 1}!</div>
+    <div class="card">
+      <p class="sub">Das geheime Wort war:</p>
+      <div class="word" style="color:#4ade80">${wort}</div>
+    </div>
+    <button class="btn" id="nochmal">Nochmal spielen</button>
+    <button class="btn ghost" id="menu">Zurück zum Start</button>
+  `;
+  document.getElementById("nochmal").onclick = neueRunde;
+  document.getElementById("menu").onclick = startScreen;
+}
+
+startScreen();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js");
+}
+</script>
+</body>
+</html>
