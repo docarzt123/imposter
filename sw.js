@@ -1,4 +1,4 @@
-const CACHE = "imposter-v5";
+const CACHE = "imposter-v7";
 const DATEIEN = [
   ".",
   "index.html",

@@ -328,6 +328,16 @@ function aufloesung() {
 startScreen();
 
 if ("serviceWorker" in navigator) {
+  // Wenn schon ein Service Worker läuft, bedeutet ein Wechsel = neues Update ist bereit.
+  // Dann lädt die App sich einmal automatisch neu, damit die neue Version sofort da ist.
+  if (navigator.serviceWorker.controller) {
+    let neuGeladen = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (neuGeladen) return;
+      neuGeladen = true;
+      location.reload();
+    });
+  }
   navigator.serviceWorker.register("sw.js");
 }
 </script>
