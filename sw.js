@@ -1,4 +1,4 @@
-const CACHE = "imposter-v2";
+const CACHE = "imposter-v3";
 const DATEIEN = [
   ".",
   "index.html",
@@ -8,7 +8,14 @@ const DATEIEN = [
 ];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(DATEIEN)));
+  e.waitUntil(
+    caches.open(CACHE).then((c) =>
+      // "reload" umgeht den HTTP-Cache, damit immer die neuste Datei gespeichert wird
+      Promise.all(DATEIEN.map((url) =>
+        fetch(url, { cache: "reload" }).then((r) => c.put(url, r))
+      ))
+    )
+  );
   self.skipWaiting();
 });
 
