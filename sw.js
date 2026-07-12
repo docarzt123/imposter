@@ -1,4 +1,4 @@
-const CACHE = "imposter-v9";
+const CACHE = "imposter-v10";
 const DATEIEN = [".", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 // Beim Installieren möglichst alles cachen. Ein Fehlschlag einzelner Dateien
